@@ -27,7 +27,24 @@ private:
 
 class WaitForFPS {
 public:
+    WaitForFPS(FrameClock &clock, int fps)
+        : clock_(&clock),
+          target_(std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::seconds{1} / fps)) {}
 
+    template <class... Ts>
+    void operator()(Ts &&...) const {
+        auto elapsed = clock_->GetFrameTime();
+
+        if (elapsed < target_) {
+            std::this_thread::sleep_for(target_ - elapsed);
+        }
+
+        clock_->Reset();  // начало отсчёта нового кадра
+    }
+
+private:
+    FrameClock *clock_;
+    std::chrono::steady_clock::duration target_;
 };
 
 class MandelbrotApp {
