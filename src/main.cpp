@@ -99,3 +99,49 @@ int main() {
     }
     return 0;
 }
+
+// testing UI
+/*
+int main() {
+    RenderSettings settings{.width = 320, .height = 240, .max_iterations = 100, .escape_radius = 2.0};
+    sf::RenderWindow window{sf::VideoMode{settings.width, settings.height}, "SFMLRender test"};
+    sf::Image image;
+    sf::Texture texture;
+    sf::Sprite sprite;
+
+    image.create(settings.width, settings.height, sf::Color::Black);
+    texture.create(settings.width, settings.height);
+    sprite.setTexture(texture, true);
+
+    RenderResult render_result{};
+    render_result.color_data.resize(settings.height, std::vector<mandelbrot::RgbColor>(settings.width));
+    sf::Clock clock;
+
+    auto pipeline = stdexec::just() | stdexec::then([&]() {
+                        sf::Event event{};
+                        while (window.pollEvent(event)) {
+                            if (event.type == sf::Event::Closed) {
+                                window.close();
+                            }
+                        }
+
+                        const auto ticks = static_cast<int>(clock.getElapsedTime().asMilliseconds() / 5) % 256;
+                        const auto color = mandelbrot::RgbColor{static_cast<std::uint8_t>(ticks), 0, 0};
+                        for (auto &row : render_result.color_data) {
+                            row.assign(settings.width, color);
+                        }
+
+                        return render_result;
+                    }) |
+                    stdexec::let_value([&](RenderResult data) {
+                        return SFMLRender{std::move(data), image, texture, sprite, window, settings};
+                    });
+
+    auto repeated_pipeline =
+        std::move(pipeline) | stdexec::then([&]() { return !window.isOpen(); }) | exec::repeat_effect_until();
+
+    stdexec::sync_wait(std::move(repeated_pipeline));
+
+    return 0;
+}
+*/

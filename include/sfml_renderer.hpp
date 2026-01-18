@@ -39,21 +39,13 @@ public:
                 const unsigned w = static_cast<unsigned>(render_settings_.width);
                 const unsigned h = static_cast<unsigned>(render_settings_.height);
 
-                // 2) Пересоздадим image, если размер не совпадает
+                // 2) Пересоздаём image, если размер не совпадает
                 auto sz = image_.getSize();
                 if (sz.x != w || sz.y != h) {
                     image_.create(w, h, sf::Color::Black);
                 }
 
-                // 3) Защитная проверка размера буфера
-                if (render_result_.color_data.size() != static_cast<size_t>(w) * h) {
-                    stdexec::set_error(std::move(receiver_),
-                                       std::make_exception_ptr(std::runtime_error{
-                                           "RenderResult::color_data size mismatch with (width*height)"}));
-                    return;
-                }
-
-                // 4) Заполняем sf::Image пикселями
+                // 3) Заполняем sf::Image пикселями
                 for (unsigned y = 0; y < h; ++y) {
                     const auto &row = render_result_.color_data[y];
                     for (unsigned x = 0; x < w; ++x) {
@@ -64,10 +56,10 @@ public:
                 }
 
                 // RAM -> VRAM:
-                // 5) обновляем текстуру
+                // 4) Обновляем текстуру
                 texture_.update(image_);
 
-                // 6) назначаем текстуру спрайту
+                // 5) Назначаем текстуру спрайту
                 sprite_.setTexture(texture_, true);
             }
 

@@ -7,6 +7,12 @@
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
   "remoteUser": "dev",
   "postStartCommand": "conan profile detect || true",
+  "containerEnv": {
+    "DISPLAY": ":0",
+    "WAYLAND_DISPLAY": "wayland-0",
+    "XDG_RUNTIME_DIR": "/mnt/wslg/runtime-dir",
+    "PULSE_SERVER": "/mnt/wslg/PulseServer"
+  },
   "customizations": {
     "vscode": {
       "extensions": [
@@ -21,6 +27,8 @@
   },
   "mounts": [
     "source=${localEnv:USERPROFILE}\\.gitconfig,target=/home/dev/.gitconfig,type=bind,consistency=cached",
-    "source=${localEnv:USERPROFILE}\\.conan2,target=/home/dev/.conan2,type=bind,consistency=cached"
+    "source=${localEnv:USERPROFILE}\\.conan2,target=/home/dev/.conan2,type=bind,consistency=cached",
+    "source=\\\\wsl$\\Ubuntu\\mnt\\wslg,target=/mnt/wslg,type=bind,consistency=cached",
+    "source=\\\\wsl$\\Ubuntu\\mnt\\wslg\\.X11-unix,target=/tmp/.X11-unix,type=bind,consistency=cached"
   ]
 }

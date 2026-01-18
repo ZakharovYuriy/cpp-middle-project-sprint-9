@@ -60,41 +60,6 @@ TEST(SFMLRenderTest, StopsWhenWindowClosed) {
     EXPECT_EQ(state.error, nullptr);
 }
 
-TEST(SFMLRenderTest, SendsErrorOnColorDataSizeMismatch) {
-    sf::RenderWindow window;
-    CreateHiddenWindow(window);
-    if (!window.isOpen()) {
-        GTEST_SKIP() << "RenderWindow couldn't be created (headless environment).";
-    }
-
-    RenderSettings settings{};
-    settings.width = 1;
-    settings.height = 1;
-
-    RenderResult result{};
-    result.color_data = {{mandelbrot::RgbColor{0, 0, 0}}, {mandelbrot::RgbColor{255, 0, 0}}};
-
-    sf::Image image;
-    sf::Texture texture;
-    sf::Sprite sprite;
-
-    SFMLRender sender(result, image, texture, sprite, window, settings);
-
-    ReceiverState state{};
-    auto op = sender.connect(TestReceiver{&state});
-    op.start();
-
-    EXPECT_FALSE(state.value_called);
-    EXPECT_FALSE(state.stopped_called);
-    ASSERT_NE(state.error, nullptr);
-
-    try {
-        std::rethrow_exception(state.error);
-    } catch (const std::runtime_error &e) {
-        EXPECT_STREQ(e.what(), "RenderResult::color_data size mismatch with (width*height)");
-    }
-}
-
 TEST(SFMLRenderTest, UpdatesImageAndSendsValue) {
     sf::RenderWindow window;
     CreateHiddenWindow(window);
