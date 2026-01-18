@@ -2,12 +2,12 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "GCC: Build Debug",
+            "label": "GCC: Build Debug app",
             "type": "shell",
             "command": [
-                "mkdir ${workspaceFolder}/build ; ",
+                "mkdir -p ${workspaceFolder}/build ; ",
                 "cd ${workspaceFolder}/build &&",
-                "conan build -b missing -s build_type=Debug .."
+                "CMAKE_BUILD_TARGET=MandelbrotFractal conan build -b missing -s build_type=Debug .."
             ],
             "presentation": {
                 "clear": true
@@ -18,12 +18,28 @@
             }
         },
         {
-            "label": "GCC: Build Release",
+            "label": "GCC: Build Release app",
             "type": "shell",
             "command": [
-                "mkdir ${workspaceFolder}/build ; ",
+                "mkdir -p ${workspaceFolder}/build ; ",
                 "cd ${workspaceFolder}/build &&",
-                "conan build -b missing -s build_type=Release .."
+                "CMAKE_BUILD_TARGET=MandelbrotFractal conan build -b missing -s build_type=Release .."
+            ],
+            "presentation": {
+                "clear": true
+            },
+            "hide": false,
+            "group": {
+                "kind": "build"
+            }
+        },
+        {
+            "label": "GCC: Build Debug unit_tests",
+            "type": "shell",
+            "command": [
+                "mkdir -p ${workspaceFolder}/build ; ",
+                "cd ${workspaceFolder}/build &&",
+                "CMAKE_BUILD_TARGET=unit_tests conan build -b missing -s build_type=Debug .."
             ],
             "presentation": {
                 "clear": true
