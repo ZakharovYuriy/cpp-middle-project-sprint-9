@@ -79,7 +79,6 @@ private:
     std::shared_ptr<State> state_;
 };
 
-/*
 class MandelbrotApp {
 private:
     RenderSettings render_settings_{.width = 800, .height = 600, .max_iterations = 100, .escape_radius = 2.0};
@@ -132,10 +131,9 @@ int main() {
     }
     return 0;
 }
-*/
 
 // testing UI
-
+/*
 int main() {
     RenderSettings settings{.width = 320, .height = 240, .max_iterations = 100, .escape_radius = 2.0};
     sf::RenderWindow window{sf::VideoMode{settings.width, settings.height}, "SFMLRender test"};
@@ -182,3 +180,4 @@ int main() {
     std::println("Window Closed");
     return 0;
 }
+*/
