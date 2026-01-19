@@ -7,7 +7,7 @@
 
 class SfmlEventHandler {
 public:
-
+    using sender_concept = stdexec::sender_t;
     template <typename Receiver>
     struct OperationState {
         Receiver receiver_;
@@ -24,16 +24,58 @@ public:
             : receiver_{std::forward<R>(r)}, window_{window}, render_settings_{render_settings}, state_{state},
               zoom_clock_{zoom_clock} {}
 
-        
-        /* Ваш код здесь  */
+        void start() noexcept {
+            try {
+                HandleEvents();
+                HandleContinuousZoom();
+
+                if (state_.should_exit) {
+                    stdexec::set_stopped(std::move(receiver_));
+                    return;
+                }
+                stdexec::set_value(std::move(receiver_));
+            } catch (...) {
+                stdexec::set_error(std::move(receiver_), std::current_exception());
+            }
+        }
 
     private:
         void HandleEvents() {
             sf::Event event;
             while (window_.pollEvent(event)) {
                 switch (event.type) {
+                case sf::Event::Closed: {
+                    state_.should_exit = true;
+                    window_.close();
+                    break;
+                }
 
-                /* Ваш код здесь  */
+                case sf::Event::MouseButtonPressed: {
+                    if (event.mouseButton.button == sf::Mouse::Left) {
+                        state_.left_mouse_pressed = true;
+                        TryZoomOnce(true);
+                    } else if (event.mouseButton.button == sf::Mouse::Right) {
+                        state_.right_mouse_pressed = true;
+                        TryZoomOnce(false);
+                    }
+                    break;
+                }
+
+                case sf::Event::MouseButtonReleased: {
+                    if (event.mouseButton.button == sf::Mouse::Left) {
+                        state_.left_mouse_pressed = false;
+                    } else if (event.mouseButton.button == sf::Mouse::Right) {
+                        state_.right_mouse_pressed = false;
+                    }
+                    break;
+                }
+
+                case sf::Event::Resized: {
+                    render_settings_.width = event.size.width;
+                    render_settings_.height = event.size.height;
+                    state_.need_rerender = true;
+                    break;
+                }
 
                 default:
                     break;
@@ -56,7 +98,24 @@ public:
             }
         }
 
+        void TryZoomOnce(bool zoom_in) {
+            const sf::Vector2i mouse_pos = sf::Mouse::getPosition(window_);
+
+            if (mouse_pos.x < 0 || mouse_pos.y < 0)
+                return;
+
+            if (mouse_pos.x >= static_cast<int>(render_settings_.width) ||
+                mouse_pos.y >= static_cast<int>(render_settings_.height))
+                return;
+
+            ZoomToPoint(mouse_pos.x, mouse_pos.y, zoom_in);
+            zoom_clock_.restart();
+        }
+
         void ZoomToPoint(int pixel_x, int pixel_y, bool zoom_in, double factor = 0.8) {
+            const double rx = static_cast<double>(pixel_x) / static_cast<double>(render_settings_.width);
+            const double ry = static_cast<double>(pixel_y) / static_cast<double>(render_settings_.height);
+
             const double target_x = state_.viewport.x_min +
                                     (static_cast<double>(pixel_x) / render_settings_.width) * state_.viewport.width();
             const double target_y = state_.viewport.y_min +
@@ -66,17 +125,34 @@ public:
             const double new_width = state_.viewport.width() * zoom_factor;
             const double new_height = state_.viewport.height() * zoom_factor;
 
-            /* Ваш код обновления state_ здесь  */
+            state_.viewport.x_min = target_x - rx * new_width;
+            state_.viewport.x_max = state_.viewport.x_min + new_width;
+
+            state_.viewport.y_min = target_y - ry * new_height;
+            state_.viewport.y_max = state_.viewport.y_min + new_height;
+
+            state_.need_rerender = true;
         }
     };
 
     SfmlEventHandler(sf::RenderWindow &window, RenderSettings render_settings, AppState &state, sf::Clock &zoom_clock)
         : window_{window}, render_settings_{render_settings}, state_{state}, zoom_clock_{zoom_clock} {}
 
-    /* Ваш код здесь  */
+    // Определение типов для концепта sender
+    template <typename Env>
+    auto get_completion_signatures(Env &&) const {
+        return stdexec::completion_signatures<stdexec::set_value_t(),                    //
+                                              stdexec::set_error_t(std::exception_ptr),  //
+                                              stdexec::set_stopped_t()>{};
+    }
+
+    template <class Receiver>
+    auto connect(Receiver &&receiver) const {
+        using Rcvr = std::decay_t<Receiver>;
+        return OperationState<Rcvr>{std::forward<Receiver>(receiver), window_, render_settings_, state_, zoom_clock_};
+    }
 
 private:
-
     sf::RenderWindow &window_;
     RenderSettings render_settings_;
     AppState &state_;
