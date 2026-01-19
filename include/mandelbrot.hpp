@@ -12,7 +12,7 @@ class CalculateMandelbrotAsyncSender {
 public:
     using sender_concept = stdexec::sender_t;
 
-    explicit CalculateMandelbrotAsyncSender(AppState &state, RenderSettings render_settings,
+    explicit CalculateMandelbrotAsyncSender(AppState &state, const RenderSettings &render_settings,
                                             MandelbrotRenderer &renderer)
         : state_(state), render_settings_{render_settings}, renderer_{renderer} {}
 
@@ -26,7 +26,7 @@ public:
     template <typename Receiver>
     class OperationState {
     public:
-        OperationState(Receiver &&receiver, AppState &state, RenderSettings render_settings,
+        OperationState(Receiver &&receiver, AppState &state, const RenderSettings &render_settings,
                        MandelbrotRenderer &renderer)
             : receiver_{std::forward<Receiver>(receiver)}, render_settings_{render_settings}, renderer_{renderer},
               state_{state} {}
@@ -53,7 +53,7 @@ public:
         using RenderOpState = decltype(stdexec::connect(std::declval<RenderSender>(), std::declval<Receiver>()));
 
         Receiver receiver_;
-        RenderSettings render_settings_;
+        const RenderSettings &render_settings_;
         MandelbrotRenderer &renderer_;
         AppState &state_;
         std::optional<RenderOpState> render_op_;
@@ -66,7 +66,7 @@ public:
     }
 
 private:
-    RenderSettings render_settings_;
+    const RenderSettings &render_settings_;
     MandelbrotRenderer &renderer_;
     AppState &state_;
 };

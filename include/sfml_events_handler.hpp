@@ -12,14 +12,14 @@ public:
     struct OperationState {
         Receiver receiver_;
         sf::RenderWindow &window_;
-        RenderSettings render_settings_;
+        RenderSettings &render_settings_;
         AppState &state_;
         sf::Clock &zoom_clock_;
 
         static constexpr float ZOOM_INTERVAL_MS = 100.0f;
 
         template <typename R>
-        explicit OperationState(R &&r, sf::RenderWindow &window, RenderSettings render_settings, AppState &state,
+        explicit OperationState(R &&r, sf::RenderWindow &window, RenderSettings &render_settings, AppState &state,
                                 sf::Clock &zoom_clock)
             : receiver_{std::forward<R>(r)}, window_{window}, render_settings_{render_settings}, state_{state},
               zoom_clock_{zoom_clock} {}
@@ -135,7 +135,7 @@ public:
         }
     };
 
-    SfmlEventHandler(sf::RenderWindow &window, RenderSettings render_settings, AppState &state, sf::Clock &zoom_clock)
+    SfmlEventHandler(sf::RenderWindow &window, RenderSettings &render_settings, AppState &state, sf::Clock &zoom_clock)
         : window_{window}, render_settings_{render_settings}, state_{state}, zoom_clock_{zoom_clock} {}
 
     // Определение типов для концепта sender
@@ -154,7 +154,7 @@ public:
 
 private:
     sf::RenderWindow &window_;
-    RenderSettings render_settings_;
+    RenderSettings &render_settings_;
     AppState &state_;
     sf::Clock &zoom_clock_;
 };
