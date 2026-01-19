@@ -26,4 +26,8 @@ class SenderModelAppConan(ConanFile):
     def build(self):
         cmake = CMake(self)
         cmake.configure()
-        cmake.build()
+        target = os.environ.get("CMAKE_BUILD_TARGET")
+        if target:
+            cmake.build(target=target)
+        else:
+            cmake.build()

@@ -38,17 +38,23 @@ file(GLOB HEADER_FILES "${CMAKE_SOURCE_DIR}/include/*.hpp")
 file(GLOB SRC_FILES "${CMAKE_SOURCE_DIR}/src/*.cpp")
 list(REMOVE_ITEM SRC_FILES "${CMAKE_SOURCE_DIR}/src/main.cpp")
 
-# Создаём статическую библиотеку
-add_library(${PROJECT_NAME}_imp STATIC "${CMAKE_SOURCE_DIR}/src/main.cpp" ${SRC_FILES} ${HEADER_FILES})
+# Создаём библиотеку без main (INTERFACE, если нет .cpp файлов)
+if(SRC_FILES)
+    add_library(${PROJECT_NAME}_imp STATIC ${SRC_FILES} ${HEADER_FILES})
+    set(_imp_visibility PUBLIC)
+else()
+    add_library(${PROJECT_NAME}_imp INTERFACE)
+    set(_imp_visibility INTERFACE)
+endif()
 
 # Добавляем в проект используемые сторонние PRIVATE
-target_include_directories(${PROJECT_NAME}_imp PUBLIC
+target_include_directories(${PROJECT_NAME}_imp ${_imp_visibility}
     ${CMAKE_CURRENT_SOURCE_DIR}/include
     ${stdexec_SOURCE_DIR}/include
     ${SFML_INCLUDE_DIR}
 )
 message(STATUS "matplotplusplus_SOURCE_DIR = ${matplotplusplus_SOURCE_DIR}")
-target_link_libraries(${PROJECT_NAME}_imp PUBLIC
+target_link_libraries(${PROJECT_NAME}_imp ${_imp_visibility}
     STDEXEC::stdexec
     sfml-graphics sfml-window sfml-system)
 
@@ -66,7 +72,6 @@ add_executable(unit_tests "${TEST_SRC_FILES}")
 target_link_libraries(unit_tests PRIVATE
     ${PROJECT_NAME}_imp
     GTest::GTest
-    GTest::Main
     STDEXEC::stdexec
     sfml-graphics sfml-window sfml-system)
 

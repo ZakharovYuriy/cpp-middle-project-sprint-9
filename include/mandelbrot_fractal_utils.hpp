@@ -17,6 +17,25 @@ struct ViewPort {
     [[nodiscard]] constexpr double height() const noexcept { return y_max - y_min; }
 };
 
+inline void FitViewportToAspect(ViewPort &viewport, std::uint32_t screen_width,
+                                std::uint32_t screen_height) noexcept {
+    if (screen_width == 0 || screen_height == 0) {
+        return;
+    }
+
+    const double aspect = static_cast<double>(screen_width) / static_cast<double>(screen_height);
+    const double center_x = (viewport.x_min + viewport.x_max) * 0.5;
+    const double center_y = (viewport.y_min + viewport.y_max) * 0.5;
+
+    const double new_width = viewport.height() * aspect;
+    const double new_height = viewport.height();
+
+    viewport.x_min = center_x - new_width * 0.5;
+    viewport.x_max = center_x + new_width * 0.5;
+    viewport.y_min = center_y - new_height * 0.5;
+    viewport.y_max = center_y + new_height * 0.5;
+}
+
 struct RgbColor {
     std::uint8_t r;
     std::uint8_t g;

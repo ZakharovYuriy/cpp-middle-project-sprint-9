@@ -1,16 +1,18 @@
 {
   "name": "Ubuntu25.04 with GCC15",
   "build": {
-      "dockerfile": "./Dockerfile",
-      "context": ".",
-      "args": {
-        "USER_UID": "${localEnv:USER_UID}",
-        "USER_GID": "${localEnv:USER_GID}"
-      }
+    "dockerfile": "./Dockerfile",
+    "context": "."
   },
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
   "remoteUser": "dev",
   "postStartCommand": "conan profile detect || true",
+  "containerEnv": {
+    "DISPLAY": ":0",
+    "WAYLAND_DISPLAY": "wayland-0",
+    "XDG_RUNTIME_DIR": "/mnt/wslg/runtime-dir",
+    "PULSE_SERVER": "/mnt/wslg/PulseServer"
+  },
   "customizations": {
     "vscode": {
       "extensions": [
@@ -24,7 +26,9 @@
     }
   },
   "mounts": [
-    "source=${env:HOME}/.gitconfig,target=/home/dev/.gitconfig,type=bind,consistency=cached",
-    "source=${env:HOME}/.conan2,target=/home/dev/.conan2,type=bind,consistency=cached"
+    "source=${localEnv:USERPROFILE}\\.gitconfig,target=/home/dev/.gitconfig,type=bind,consistency=cached",
+    "source=${localEnv:USERPROFILE}\\.conan2,target=/home/dev/.conan2,type=bind,consistency=cached",
+    "source=\\\\wsl$\\Ubuntu\\mnt\\wslg,target=/mnt/wslg,type=bind,consistency=cached",
+    "source=\\\\wsl$\\Ubuntu\\mnt\\wslg\\.X11-unix,target=/tmp/.X11-unix,type=bind,consistency=cached"
   ]
 }

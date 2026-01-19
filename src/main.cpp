@@ -1,4 +1,5 @@
 #include <chrono>
+#include <memory>
 #include <print>
 #include <thread>
 #include <utility>
@@ -27,7 +28,55 @@ private:
 
 class WaitForFPS {
 public:
+    WaitForFPS(FrameClock &clock, size_t fps) : clock_(&clock) {
+        if (fps == 0)
+            throw std::invalid_argument("FPS must be greater than zero");
+        target_ = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+            std::chrono::duration<double>(1.0 / static_cast<double>(fps)));
+    }
 
+    template <class... Ts>
+    void operator()(Ts &&...) const {
+        auto elapsed = clock_->GetFrameTime();
+
+        if (elapsed < target_) {
+            std::this_thread::sleep_for(target_ - elapsed);
+        }
+
+        clock_->Reset();  // начало отсчёта нового кадра
+    }
+
+private:
+    FrameClock *clock_;
+    std::chrono::steady_clock::duration target_;
+};
+
+class FPSCounter {
+public:
+    FPSCounter() : state_(std::make_shared<State>()) {}
+
+    template <class... Ts>
+    void operator()(Ts &&...) const {
+        const auto now = std::chrono::steady_clock::now();
+        ++state_->frames;
+
+        const auto elapsed = now - state_->last_tick;
+        if (elapsed >= std::chrono::seconds{1}) {
+            const auto seconds = std::chrono::duration<double>(elapsed).count();
+            const auto fps = static_cast<double>(state_->frames) / seconds;
+            std::println("FPS: {:.1f}", fps);
+            state_->frames = 0;
+            state_->last_tick = now;
+        }
+    }
+
+private:
+    struct State {
+        std::chrono::steady_clock::time_point last_tick = std::chrono::steady_clock::now();
+        size_t frames = 0;
+    };
+
+    std::shared_ptr<State> state_;
 };
 
 class MandelbrotApp {
@@ -40,11 +89,14 @@ private:
     sf::Sprite sprite_;
     MandelbrotRenderer renderer_;
     AppState state_;
+    FPSCounter fps_counter;
 
 public:
     MandelbrotApp()
         : window_{sf::VideoMode{render_settings_.width, render_settings_.height}, "Mandelbrot Fractal"},
           renderer_{THREAD_POOL_SIZE} {
+
+        mandelbrot::FitViewportToAspect(state_.viewport, render_settings_.width, render_settings_.height);
 
         image_.create(render_settings_.width, render_settings_.height);
         texture_.create(render_settings_.width, render_settings_.height);
@@ -63,7 +115,8 @@ public:
                         stdexec::let_value([this](RenderResult data) {
                             return SFMLRender{std::move(data), image_, texture_, sprite_, window_, render_settings_};
                         }) |  //
-                        stdexec::then(WaitForFPS{frame_clock, 60});
+                        stdexec::then(WaitForFPS{frame_clock, 60}) |
+                        stdexec::then(fps_counter);
 
         auto repeated_pipeline =
             std::move(pipeline) | stdexec::then([this]() { return state_.should_exit; }) | exec::repeat_effect_until();
@@ -82,3 +135,53 @@ int main() {
     }
     return 0;
 }
+
+// testing UI
+/*
+int main() {
+    RenderSettings settings{.width = 320, .height = 240, .max_iterations = 100, .escape_radius = 2.0};
+    sf::RenderWindow window{sf::VideoMode{settings.width, settings.height}, "SFMLRender test"};
+    sf::Image image;
+    sf::Texture texture;
+    sf::Sprite sprite;
+    FrameClock frame_clock;
+    FPSCounter fps_counter;
+
+    image.create(settings.width, settings.height, sf::Color::Black);
+    texture.create(settings.width, settings.height);
+    sprite.setTexture(texture, true);
+
+    RenderResult render_result{};
+    render_result.color_data.resize(settings.height, std::vector<mandelbrot::RgbColor>(settings.width));
+    sf::Clock clock;
+
+    auto pipeline = stdexec::just() | stdexec::then([&]() {
+                        sf::Event event{};
+                        while (window.pollEvent(event)) {
+                            if (event.type == sf::Event::Closed) {
+                                window.close();
+                            }
+                        }
+
+                        const auto ticks = static_cast<int>(clock.getElapsedTime().asMilliseconds() / 10) % 256;
+                        const auto color = mandelbrot::IterationsToColor(ticks, 255);
+                        for (auto &row : render_result.color_data) {
+                            row.assign(settings.width, color);
+                        }
+
+                        return render_result;
+                    }) |
+                    stdexec::let_value([&](RenderResult data) {
+                        return SFMLRender{std::move(data), image, texture, sprite, window, settings};
+                    }) |
+                    stdexec::then(WaitForFPS{frame_clock, 60}) | stdexec::then(fps_counter);
+
+    auto repeated_pipeline =
+        std::move(pipeline) | stdexec::then([&]() { return !window.isOpen(); }) | exec::repeat_effect_until();
+
+    stdexec::sync_wait(std::move(repeated_pipeline));
+
+    std::println("Window Closed");
+    return 0;
+}
+*/
