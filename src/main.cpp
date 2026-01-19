@@ -111,10 +111,15 @@ public:
                             return CalculateMandelbrotAsyncSender{state_, render_settings_, renderer_};
                         }) |
                         stdexec::let_value([this](RenderResult data) {
+                            // Ветка, когда есть результат
                             return SFMLRender{std::move(data), image_, texture_, sprite_, window_, render_settings_};
-                        }) |  //
-                        stdexec::then(WaitForFPS{frame_clock, 60}) |
-                        stdexec::then(fps_counter);
+                        }) |
+                        stdexec::let_stopped([this]() {
+                            // Ветка, когда рендер НЕ нужен (CalculateMandelbrotAsyncSender сделал set_stopped)
+                            // Возвращаем "пустой успех", чтобы пайплайн продолжился дальше
+                            return stdexec::just();
+                        }) |
+                        stdexec::then(WaitForFPS{frame_clock, 60}) | stdexec::then(fps_counter);
 
         auto repeated_pipeline =
             std::move(pipeline) | stdexec::then([this]() { return state_.should_exit; }) | exec::repeat_effect_until();
