@@ -71,8 +71,12 @@ public:
                 }
 
                 case sf::Event::Resized: {
+                    if (event.size.width == 0 || event.size.height == 0) {
+                        break;
+                    }
                     render_settings_.width = event.size.width;
                     render_settings_.height = event.size.height;
+                    mandelbrot::FitViewportToAspect(state_.viewport, render_settings_.width, render_settings_.height);
                     state_.need_rerender = true;
                     break;
                 }

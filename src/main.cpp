@@ -96,6 +96,8 @@ public:
         : window_{sf::VideoMode{render_settings_.width, render_settings_.height}, "Mandelbrot Fractal"},
           renderer_{THREAD_POOL_SIZE} {
 
+        mandelbrot::FitViewportToAspect(state_.viewport, render_settings_.width, render_settings_.height);
+
         image_.create(render_settings_.width, render_settings_.height);
         texture_.create(render_settings_.width, render_settings_.height);
 

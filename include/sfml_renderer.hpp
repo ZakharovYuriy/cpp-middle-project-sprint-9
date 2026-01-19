@@ -36,13 +36,19 @@ public:
             // Если пришли новые данные — обновляем image/texture/sprite.
             if (!render_result_.color_data.empty()) {
                 // 1) Берём ожидаемые размеры кадра
-                const unsigned w = static_cast<unsigned>(render_settings_.width);
-                const unsigned h = static_cast<unsigned>(render_settings_.height);
+                const unsigned w = static_cast<unsigned>(render_result_.settings.width);
+                const unsigned h = static_cast<unsigned>(render_result_.settings.height);
 
                 // 2) Пересоздаём image, если размер не совпадает
                 auto sz = image_.getSize();
                 if (sz.x != w || sz.y != h) {
                     image_.create(w, h, sf::Color::Black);
+                }
+
+                // 2.1) Пересоздаём texture, если размер не совпадает
+                auto tex_sz = texture_.getSize();
+                if (tex_sz.x != w || tex_sz.y != h) {
+                    texture_.create(w, h);
                 }
 
                 // 3) Заполняем sf::Image пикселями
