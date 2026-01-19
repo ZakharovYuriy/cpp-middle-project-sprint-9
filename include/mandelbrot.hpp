@@ -34,7 +34,7 @@ public:
         void start() noexcept {
             try {
                 if (!state_.need_rerender) {
-                    stdexec::set_stopped(std::move(receiver_));
+                    stdexec::set_value(std::move(receiver_), RenderResult{});
                     return;
                 }
 
