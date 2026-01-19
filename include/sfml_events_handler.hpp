@@ -26,10 +26,17 @@ public:
 
         void start() noexcept {
             try {
+                if (!window_.isOpen()) {
+                    state_.should_exit = true;
+                    stdexec::set_stopped(std::move(receiver_));
+                    return;
+                }
+
                 HandleEvents();
                 HandleContinuousZoom();
 
-                if (state_.should_exit) {
+                if (state_.should_exit || !window_.isOpen()) {
+                    state_.should_exit = true;
                     stdexec::set_stopped(std::move(receiver_));
                     return;
                 }
@@ -77,6 +84,8 @@ public:
                     render_settings_.width = event.size.width;
                     render_settings_.height = event.size.height;
                     mandelbrot::FitViewportToAspect(state_.viewport, render_settings_.width, render_settings_.height);
+                    window_.setView(sf::View(sf::FloatRect{0.f, 0.f, static_cast<float>(render_settings_.width),
+                                                          static_cast<float>(render_settings_.height)}));
                     state_.need_rerender = true;
                     break;
                 }

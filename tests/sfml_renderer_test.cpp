@@ -14,21 +14,16 @@ struct ReceiverState {
 };
 
 struct TestReceiver {
+    using receiver_concept = stdexec::receiver_t;
     ReceiverState *state{};
 
-    friend void tag_invoke(stdexec::set_value_t, TestReceiver &&receiver) noexcept {
-        receiver.state->value_called = true;
-    }
+    void set_value(RenderResult) noexcept { state->value_called = true; }
 
-    friend void tag_invoke(stdexec::set_stopped_t, TestReceiver &&receiver) noexcept {
-        receiver.state->stopped_called = true;
-    }
+    void set_stopped() noexcept { state->stopped_called = true; }
 
-    friend void tag_invoke(stdexec::set_error_t, TestReceiver &&receiver, std::exception_ptr error) noexcept {
-        receiver.state->error = std::move(error);
-    }
+    void set_error(std::exception_ptr error) noexcept { state->error = std::move(error); }
 
-    friend stdexec::empty_env tag_invoke(stdexec::get_env_t, const TestReceiver &) noexcept { return {}; }
+    auto get_env() const noexcept -> stdexec::env<> { return {}; }
 };
 
 void CreateHiddenWindow(sf::RenderWindow &window) {
@@ -43,6 +38,7 @@ TEST(SFMLRenderTest, StopsWhenWindowClosed) {
     RenderSettings settings{};
     settings.width = 1;
     settings.height = 1;
+    result.settings = settings;
 
     sf::Image image;
     sf::Texture texture;
@@ -72,6 +68,7 @@ TEST(SFMLRenderTest, UpdatesImageAndSendsValue) {
     settings.height = 1;
 
     RenderResult result{};
+    result.settings = settings;
     result.color_data = {{mandelbrot::RgbColor{10, 20, 30}}};
 
     sf::Image image;
